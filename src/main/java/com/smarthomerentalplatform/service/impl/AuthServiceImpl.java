@@ -4,7 +4,9 @@ import ch.qos.logback.core.util.StringUtil;
 import com.smarthomerentalplatform.exception.BadRequestException;
 import com.smarthomerentalplatform.exception.ErrorInfo;
 import com.smarthomerentalplatform.exception.ForbiddenException;
+import com.smarthomerentalplatform.exception.UnauthorizedException;
 import com.smarthomerentalplatform.exception.code.DomainCode;
+import com.smarthomerentalplatform.configuration.properties.JwtProperties;
 import com.smarthomerentalplatform.model.request.LoginRequest;
 import com.smarthomerentalplatform.model.request.RegisterRequest;
 import com.smarthomerentalplatform.model.response.LoginResponse;
@@ -13,7 +15,10 @@ import com.smarthomerentalplatform.repository.UserRepository;
 import com.smarthomerentalplatform.repository.entity.User;
 import com.smarthomerentalplatform.repository.status.AccountStatus;
 import com.smarthomerentalplatform.repository.status.UserRole;
+import com.smarthomerentalplatform.security.JwtTokenProvider;
+import com.smarthomerentalplatform.security.CurrentUserService;
 import com.smarthomerentalplatform.service.AuthService;
+import com.smarthomerentalplatform.util.AppConstant;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -26,6 +31,9 @@ public class AuthServiceImpl implements AuthService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final JwtTokenProvider jwtTokenProvider;
+    private final JwtProperties jwtProperties;
+    private final CurrentUserService currentUserService;
 
     @Override
     public UserResponse register(RegisterRequest request) {
@@ -42,13 +50,17 @@ public class AuthServiceImpl implements AuthService {
 
         log.info("Register user successfully, userId={}", savedUser.getId());
 
+        return toUserResponse(savedUser);
+    }
+
+    private UserResponse toUserResponse(User user) {
         return UserResponse.builder()
-                .id(savedUser.getId())
-                .email(savedUser.getEmail())
-                .fullName(savedUser.getFullName())
-                .phone(savedUser.getPhone())
-                .role(savedUser.getRole())
-                .status(savedUser.getStatus())
+                .id(user.getId())
+                .email(user.getEmail())
+                .fullName(user.getFullName())
+                .phone(user.getPhone())
+                .role(user.getRole())
+                .status(user.getStatus())
                 .build();
     }
 
@@ -96,11 +108,52 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public LoginResponse login(LoginRequest request) {
-        return null;
+        validateLoginRequest(request);
+
+        User user = findUserByEmail(request.getEmail());
+        validatePassword(request.getPassword(), user.getPassword());
+        validateAccountStatus(user);
+
+        return createLoginResponse(user);
+    }
+
+    private void validateLoginRequest(LoginRequest request) {
+        if (request == null
+                || StringUtil.isNullOrEmpty(request.getEmail())
+                || StringUtil.isNullOrEmpty(request.getPassword())) {
+            throw new UnauthorizedException(new ErrorInfo(DomainCode.INVALID_CREDENTIALS));
+        }
+    }
+
+    private User findUserByEmail(String email) {
+        return userRepository.findByEmail(email.trim())
+                .orElseThrow(() -> new UnauthorizedException(new ErrorInfo(DomainCode.INVALID_CREDENTIALS)));
+    }
+
+    private void validatePassword(String rawPassword, String encodedPassword) {
+        if (!passwordEncoder.matches(rawPassword, encodedPassword)) {
+            throw new UnauthorizedException(new ErrorInfo(DomainCode.INVALID_CREDENTIALS));
+        }
+    }
+
+    private void validateAccountStatus(User user) {
+        if (user.getStatus() != AccountStatus.ACTIVE) {
+            throw new ForbiddenException(new ErrorInfo(DomainCode.ACCOUNT_NOT_ACTIVE));
+        }
+    }
+
+    private LoginResponse createLoginResponse(User user) {
+        return new LoginResponse(
+                jwtTokenProvider.generateAccessToken(user.getId()),
+                AppConstant.BEARER_TOKEN_TYPE,
+                jwtProperties.expiration() / 1000);
     }
 
     @Override
     public UserResponse getCurrentUser() {
-        return null;
+        Long userId = currentUserService.getCurrentUserId();
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new UnauthorizedException(new ErrorInfo(DomainCode.USER_NOT_FOUND)));
+        return toUserResponse(user);
     }
 }

@@ -3,6 +3,7 @@ package com.smarthomerentalplatform.model.request;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import com.smarthomerentalplatform.util.AppConstant;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -12,11 +13,11 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class LoginRequest {
 
-    @NotBlank(message = "Email is required")
-    @Email(message = "Email is invalid")
+    @NotBlank(message = AppConstant.EMAIL_REQUIRED)
+    @Email(message = AppConstant.EMAIL_INVALID)
     private String email;
 
-    @NotBlank(message = "Password is required")
+    @NotBlank(message = AppConstant.PASSWORD_REQUIRED)
     @Size(min = 8, max = 100)
     private String password;
 }

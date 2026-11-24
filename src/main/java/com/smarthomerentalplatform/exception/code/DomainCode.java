@@ -15,6 +15,7 @@ public enum DomainCode implements ErrorCode {
     EXTERNAL_SERVICE_SERVER_ERROR("SHR-502", "Dịch vụ phụ thuộc đang gặp sự cố."),
     INTERNAL_SERVICE_ERROR("SHR-500", "Đã xảy ra lỗi hệ thống."),
 
+    INVALID_REQUEST("SHR-400", "Invalid request."),
     INVALID_CREDENTIALS("SHR-401", "Email hoặc Password không hợp lệ."),
     ACCOUNT_NOT_ACTIVE("SHR-403", "Tài khoản chưa được kích hoạt."),
     TOKEN_EXPIRED("SHR-402", "Token hết hạn."),

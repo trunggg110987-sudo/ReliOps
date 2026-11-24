@@ -2,6 +2,8 @@ package com.smarthomerentalplatform.rest.controller;
 
 import com.smarthomerentalplatform.model.request.RegisterRequest;
 import com.smarthomerentalplatform.model.response.UserResponse;
+import com.smarthomerentalplatform.model.request.LoginRequest;
+import com.smarthomerentalplatform.model.response.LoginResponse;
 import com.smarthomerentalplatform.rest.api.AuthApi;
 import com.smarthomerentalplatform.service.AuthService;
 import lombok.RequiredArgsConstructor;
@@ -20,5 +22,16 @@ public class AuthController implements AuthApi {
     public ResponseEntity<UserResponse> register(RegisterRequest request) {
         log.info("Register request with FullName : {}", request.getFullName());
         return ResponseEntity.ok(this.authService.register(request));
+    }
+
+    @Override
+    public ResponseEntity<LoginResponse> login(LoginRequest request) {
+        log.info("Login request with email : {}", request.getEmail());
+        return ResponseEntity.ok(authService.login(request));
+    }
+
+    @Override
+    public ResponseEntity<UserResponse> getCurrentUser() {
+        return ResponseEntity.ok(authService.getCurrentUser());
     }
 }
