@@ -22,8 +22,8 @@ public enum DomainCode implements ErrorCode {
     EMAIL_ALREADY_EXISTS("SHR-409", "Email đã tồn tại."),
     ACCESS_DENIED("SHR-405", "Bạn không có quyền thực hiện hành động này."),
     UNAUTHORIZED("SHR-406", "Chưa xác thực."),
-    USER_NOT_FOUND("SHR-503", "Không tìm thấy thông tin người dùng");
-
+    USER_NOT_FOUND("SHR-503", "Không tìm thấy thông tin người dùng"),
+    INVALID_REGISTRATION_DATA("SHR-400", "Registration data is invalid");
     private final String code;
     private final String message;
 

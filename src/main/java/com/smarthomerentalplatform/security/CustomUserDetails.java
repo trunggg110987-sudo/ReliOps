@@ -2,6 +2,7 @@ package com.smarthomerentalplatform.security;
 
 import com.smarthomerentalplatform.repository.entity.User;
 import com.smarthomerentalplatform.repository.status.AccountStatus;
+import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -9,13 +10,10 @@ import org.springframework.security.core.userdetails.UserDetails;
 import java.util.Collection;
 import java.util.List;
 
+@RequiredArgsConstructor
 public class CustomUserDetails implements UserDetails {
 
     private final User user;
-
-    public CustomUserDetails(User user) {
-        this.user = user;
-    }
 
     public Long getId() {
         return user.getId();
@@ -31,6 +29,14 @@ public class CustomUserDetails implements UserDetails {
 
     public String getRole() {
         return user.getRole().name();
+    }
+
+    public String getPhone(){
+        return user.getPhone();
+    }
+
+    public AccountStatus getStatus(){
+        return user.getStatus();
     }
 
     @Override

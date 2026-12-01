@@ -32,4 +32,20 @@ public class JwtTokenProvider {
 
         return jwtEncoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
     }
+
+    public String generateRefreshToken(Long userId) {
+        Instant now = Instant.now();
+
+        JwtClaimsSet claims = JwtClaimsSet.builder()
+                .issuer(jwtProperties.issuer())
+                .subject(String.valueOf(userId))
+                .issuedAt(now)
+                .expiresAt(now.plusMillis(jwtProperties.refreshExpiration()))
+                .claim("type", "refresh")
+                .build();
+
+        return jwtEncoder.encode(
+                JwtEncoderParameters.from(claims)
+        ).getTokenValue();
+    }
 }

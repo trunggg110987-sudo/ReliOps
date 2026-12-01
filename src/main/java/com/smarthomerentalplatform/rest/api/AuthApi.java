@@ -1,6 +1,8 @@
 package com.smarthomerentalplatform.rest.api;
 
+import com.smarthomerentalplatform.model.request.LoginRequest;
 import com.smarthomerentalplatform.model.request.RegisterRequest;
+import com.smarthomerentalplatform.model.response.LoginResponse;
 import com.smarthomerentalplatform.model.response.UserResponse;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
@@ -13,4 +15,7 @@ public interface AuthApi {
 
     @PostMapping("/register")
     ResponseEntity<UserResponse> register(RegisterRequest request);
+
+    @PostMapping("/login")
+    ResponseEntity<LoginResponse> login (LoginRequest request);
 }

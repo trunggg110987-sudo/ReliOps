@@ -10,5 +10,4 @@ public interface AuthService {
 
     LoginResponse login(LoginRequest request);
 
-    UserResponse getCurrentUser();
 }

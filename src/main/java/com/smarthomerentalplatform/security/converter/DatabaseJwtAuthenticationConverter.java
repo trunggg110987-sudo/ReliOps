@@ -1,4 +1,4 @@
-package com.smarthomerentalplatform.repository.converter;
+package com.smarthomerentalplatform.security.converter;
 
 
 import com.smarthomerentalplatform.repository.UserRepository;
@@ -36,6 +36,10 @@ public class DatabaseJwtAuthenticationConverter
                 .orElseThrow(this::invalidToken);
 
         if (user.getStatus() != AccountStatus.ACTIVE) {
+            throw invalidToken();
+        }
+
+        if (!AppConstant.ACCESS.equals(jwt.getClaimAsString(AppConstant.TYPE))) {
             throw invalidToken();
         }
 
