@@ -27,6 +27,12 @@ public class AuthController implements AuthApi {
 
     @Override
     public ResponseEntity<LoginResponse> login(LoginRequest request) {
-        return null;
+        log.info("Login request with email : {}", request.getEmail());
+        return ResponseEntity.ok(authService.login(request));
+    }
+
+    @Override
+    public ResponseEntity<UserResponse> getCurrentUser() {
+        return ResponseEntity.ok(authService.getCurrentUser());
     }
 }

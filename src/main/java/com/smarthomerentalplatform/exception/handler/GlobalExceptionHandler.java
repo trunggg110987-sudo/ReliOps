@@ -19,6 +19,11 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(exception.getErrorInfo());
     }
 
+    @ExceptionHandler(NotFoundException.class)
+    public ResponseEntity<ErrorInfo> handleNotFound(NotFoundException exception) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(exception.getErrorInfo());
+    }
+
     @ExceptionHandler(InternalServerErrorException.class)
     public ResponseEntity<ErrorInfo> handleInternalServerError(InternalServerErrorException exception) {
         return ResponseEntity.internalServerError().body(exception.getErrorInfo());
