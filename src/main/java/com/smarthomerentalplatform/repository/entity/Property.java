@@ -22,6 +22,7 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 
 @Entity
 @Table(name = "properties")
@@ -87,6 +88,12 @@ public class Property {
 
     @Column(name = "rejection_reason", length = 500)
     private String rejectionReason;
+
+    @Column(name = "available_from")
+    private LocalDate availableFrom;
+
+    @Column(name = "available_until")
+    private LocalDate availableUntil;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;

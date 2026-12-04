@@ -11,6 +11,7 @@ public record UserResponse(
         String fullName,
         String phone,
         UserRole role,
-        AccountStatus status
+        AccountStatus status,
+        String rejectionReason
 ) {
 }

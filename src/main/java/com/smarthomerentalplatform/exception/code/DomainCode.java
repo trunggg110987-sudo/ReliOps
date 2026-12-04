@@ -23,7 +23,16 @@ public enum DomainCode implements ErrorCode {
     EMAIL_ALREADY_EXISTS("SHR-409", "Email đã tồn tại."),
     ACCESS_DENIED("SHR-405", "Bạn không có quyền thực hiện hành động này."),
     UNAUTHORIZED("SHR-406", "Chưa xác thực."),
-    USER_NOT_FOUND("SHR-503", "Không tìm thấy thông tin người dùng");
+    USER_NOT_FOUND("SHR-503", "Không tìm thấy thông tin người dùng."),
+    PROPERTY_NOT_FOUND("SHR-504", "Property not found."),
+    DISTRICT_NOT_FOUND("SHR-505", "District not found."),
+    AMENITY_NOT_FOUND("SHR-506", "Amenity not found or inactive."),
+    PROPERTY_IMAGE_NOT_FOUND("SHR-507", "Property image not found."),
+    NOTIFICATION_NOT_FOUND("SHR-508", "Notification not found."),
+    INVOICE_NOT_FOUND("SHR-509", "Invoice not found."),
+    PAYMENT_NOT_FOUND("SHR-510", "Payment not found."),
+    CONTRACT_NOT_FOUND("SHR-511", "Contract not found."),
+    CHAT_CONVERSATION_NOT_FOUND("SHR-512", "Chat conversation not found.");
 
     private final String code;
     private final String message;

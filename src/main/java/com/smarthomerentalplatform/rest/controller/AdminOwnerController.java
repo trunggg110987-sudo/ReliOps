@@ -2,6 +2,7 @@ package com.smarthomerentalplatform.rest.controller;
 
 import com.smarthomerentalplatform.model.response.PageResponse;
 import com.smarthomerentalplatform.model.response.UserResponse;
+import com.smarthomerentalplatform.model.request.RejectOwnerRequest;
 import com.smarthomerentalplatform.rest.api.AdminOwnerApi;
 import com.smarthomerentalplatform.service.AdminOwnerService;
 import lombok.RequiredArgsConstructor;
@@ -29,6 +30,20 @@ public class AdminOwnerController implements AdminOwnerApi {
         log.info("Received request for owner details, ownerId={}", ownerId);
         UserResponse owner = adminOwnerService.getOwnerDetails(ownerId);
         log.info("Completed request for owner details, ownerId={}", ownerId);
+        return ResponseEntity.ok(owner);
+    }
+
+    @Override
+    public ResponseEntity<UserResponse> approveOwner(Long ownerId) {
+        log.info("Received request to approve owner, ownerId={}", ownerId);
+        UserResponse owner = adminOwnerService.approveOwner(ownerId);
+        return ResponseEntity.ok(owner);
+    }
+
+    @Override
+    public ResponseEntity<UserResponse> rejectOwner(Long ownerId, RejectOwnerRequest request) {
+        log.info("Received request to reject owner, ownerId={}", ownerId);
+        UserResponse owner = adminOwnerService.rejectOwner(ownerId, request);
         return ResponseEntity.ok(owner);
     }
 }

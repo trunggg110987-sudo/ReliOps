@@ -34,4 +34,10 @@ public class AuthController implements AuthApi {
     public ResponseEntity<UserResponse> getCurrentUser() {
         return ResponseEntity.ok(authService.getCurrentUser());
     }
+
+    @Override
+    public ResponseEntity<Void> logout(String authorizationHeader) {
+        authService.logout(authorizationHeader);
+        return ResponseEntity.noContent().build();
+    }
 }
