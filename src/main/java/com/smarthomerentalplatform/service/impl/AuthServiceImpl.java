@@ -48,6 +48,7 @@ public class AuthServiceImpl implements AuthService {
     private final JwtDecoder jwtDecoder;
 
     @Override
+    @Transactional
     public UserResponse register(RegisterRequest request) {
         log.info("Start to register user");
 
@@ -134,10 +135,12 @@ public class AuthServiceImpl implements AuthService {
                 jwtTokenProvider.generateAccessToken(user.getId()),
                 jwtTokenProvider.generateRefreshToken(user.getId()),
                 AppConstant.BEARER_TOKEN_TYPE,
-                jwtProperties.expiration() / 1000);
+                jwtProperties.expiration() / 1000,
+                jwtProperties.refreshExpiration() / 1000);
     }
 
     @Override
+    @Transactional
     public LoginResponse refreshToken(RefreshTokenRequest request) {
         if (request == null || StringUtil.isNullOrEmpty(request.getRefreshToken())) {
             throw new UnauthorizedException(new ErrorInfo(DomainCode.INVALID_TOKEN));
@@ -154,6 +157,7 @@ public class AuthServiceImpl implements AuthService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new UnauthorizedException(new ErrorInfo(DomainCode.USER_NOT_FOUND)));
         validateAccountStatus(user);
+        revokeToken(request.getRefreshToken(), decodedToken.getExpiresAt());
         return createLoginResponse(user);
     }
 
@@ -163,7 +167,9 @@ public class AuthServiceImpl implements AuthService {
             if (revokedTokenRepository.existsById(TokenHashUtil.sha256(refreshToken))) {
                 throw new UnauthorizedException(new ErrorInfo(DomainCode.INVALID_TOKEN));
             }
-            if (!AppConstant.REFRESH.equals(decodedToken.getClaimAsString(AppConstant.TYPE))) {
+            if (decodedToken.getExpiresAt() == null
+                    || !decodedToken.getExpiresAt().isAfter(java.time.Instant.now())
+                    || !AppConstant.REFRESH.equals(decodedToken.getClaimAsString(AppConstant.TYPE))) {
                 throw new UnauthorizedException(new ErrorInfo(DomainCode.INVALID_TOKEN));
             }
             return decodedToken;
@@ -190,11 +196,23 @@ public class AuthServiceImpl implements AuthService {
             throw new UnauthorizedException(new ErrorInfo(DomainCode.UNAUTHORIZED));
         }
         String token = authorizationHeader.substring(7).trim();
-        var decoded = jwtDecoder.decode(token);
+        final org.springframework.security.oauth2.jwt.Jwt decoded;
+        try {
+            decoded = jwtDecoder.decode(token);
+        } catch (JwtException exception) {
+            throw new UnauthorizedException(new ErrorInfo(DomainCode.INVALID_TOKEN));
+        }
+        if (!AppConstant.ACCESS.equals(decoded.getClaimAsString(AppConstant.TYPE))) {
+            throw new UnauthorizedException(new ErrorInfo(DomainCode.INVALID_TOKEN));
+        }
         var expiration = decoded.getExpiresAt();
         if (expiration == null || !expiration.isAfter(java.time.Instant.now())) {
             throw new UnauthorizedException(new ErrorInfo(DomainCode.INVALID_TOKEN));
         }
+        revokeToken(token, expiration);
+    }
+
+    private void revokeToken(String token, java.time.Instant expiration) {
         RevokedToken revokedToken = new RevokedToken();
         revokedToken.setTokenHash(TokenHashUtil.sha256(token));
         revokedToken.setExpiresAt(expiration);

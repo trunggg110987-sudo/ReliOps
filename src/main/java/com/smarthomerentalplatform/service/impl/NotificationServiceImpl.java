@@ -30,6 +30,7 @@ public class NotificationServiceImpl implements NotificationService {
     private final CurrentUserService currentUserService;
 
     @Override
+    @Transactional
     public void create(User user, String title, String message) {
         Notification notification = new Notification();
         notification.setUser(user);

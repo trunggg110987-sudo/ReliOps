@@ -38,3 +38,6 @@ app:
       expiration: 900000
       refresh-expiration: 604800000
       issuer: smart-home-rental
+  jobs:
+    revoked-token-cleanup:
+      fixed-delay: ${REVOKED_TOKEN_CLEANUP_FIXED_DELAY:3600000}

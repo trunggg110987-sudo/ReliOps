@@ -143,7 +143,8 @@ class AuthServiceImplTest {
     void logoutRevokesProvidedBearerToken() {
         java.time.Instant now = java.time.Instant.now();
         Jwt decoded = Jwt.withTokenValue("signed-token").header("alg", "HS256").subject("6")
-                .issuedAt(now.minusSeconds(10)).expiresAt(now.plusSeconds(300)).build();
+                .issuedAt(now.minusSeconds(10)).expiresAt(now.plusSeconds(300))
+                .claim("type", "access").build();
         when(jwtDecoder.decode("signed-token")).thenReturn(decoded);
 
         service.logout("Bearer signed-token");
