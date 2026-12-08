@@ -10,6 +10,7 @@ public class AppConstant {
     public static final String INVALID_TOKEN = "invalid_token";
     public static final String BEARER_TOKEN_TYPE = "Bearer";
     public static final String ACCESS = "access";
+    public static final String REFRESH = "refresh";
     public static final String TYPE = "type";
     public static final String EMAIL_REQUIRED = "Email is required";
     public static final String EMAIL_INVALID = "Email is invalid";

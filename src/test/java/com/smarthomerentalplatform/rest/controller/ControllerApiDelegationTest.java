@@ -38,7 +38,7 @@ class ControllerApiDelegationTest {
         when(authService.login(login)).thenReturn(null);
         when(authService.getCurrentUser()).thenReturn(null);
 
-        assertEquals(200, authController.register(registration).getStatusCode().value());
+        assertEquals(201, authController.register(registration).getStatusCode().value());
         assertEquals(200, authController.login(login).getStatusCode().value());
         assertEquals(200, authController.getCurrentUser().getStatusCode().value());
         verify(authService).register(registration);

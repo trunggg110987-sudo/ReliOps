@@ -10,6 +10,7 @@ import com.smarthomerentalplatform.mapper.UserMapper;
 import com.smarthomerentalplatform.configuration.properties.JwtProperties;
 import com.smarthomerentalplatform.model.request.LoginRequest;
 import com.smarthomerentalplatform.model.request.RegisterRequest;
+import com.smarthomerentalplatform.model.request.RefreshTokenRequest;
 import com.smarthomerentalplatform.model.response.LoginResponse;
 import com.smarthomerentalplatform.model.response.UserResponse;
 import com.smarthomerentalplatform.repository.UserRepository;
@@ -27,6 +28,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -130,8 +132,44 @@ public class AuthServiceImpl implements AuthService {
     private LoginResponse createLoginResponse(User user) {
         return new LoginResponse(
                 jwtTokenProvider.generateAccessToken(user.getId()),
+                jwtTokenProvider.generateRefreshToken(user.getId()),
                 AppConstant.BEARER_TOKEN_TYPE,
                 jwtProperties.expiration() / 1000);
+    }
+
+    @Override
+    public LoginResponse refreshToken(RefreshTokenRequest request) {
+        if (request == null || StringUtil.isNullOrEmpty(request.getRefreshToken())) {
+            throw new UnauthorizedException(new ErrorInfo(DomainCode.INVALID_TOKEN));
+        }
+
+        final var decodedToken = decodeRefreshToken(request.getRefreshToken());
+        final Long userId;
+        try {
+            userId = Long.valueOf(decodedToken.getSubject());
+        } catch (NumberFormatException exception) {
+            throw new UnauthorizedException(new ErrorInfo(DomainCode.INVALID_TOKEN));
+        }
+
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new UnauthorizedException(new ErrorInfo(DomainCode.USER_NOT_FOUND)));
+        validateAccountStatus(user);
+        return createLoginResponse(user);
+    }
+
+    private org.springframework.security.oauth2.jwt.Jwt decodeRefreshToken(String refreshToken) {
+        try {
+            var decodedToken = jwtDecoder.decode(refreshToken);
+            if (revokedTokenRepository.existsById(TokenHashUtil.sha256(refreshToken))) {
+                throw new UnauthorizedException(new ErrorInfo(DomainCode.INVALID_TOKEN));
+            }
+            if (!AppConstant.REFRESH.equals(decodedToken.getClaimAsString(AppConstant.TYPE))) {
+                throw new UnauthorizedException(new ErrorInfo(DomainCode.INVALID_TOKEN));
+            }
+            return decodedToken;
+        } catch (JwtException exception) {
+            throw new UnauthorizedException(new ErrorInfo(DomainCode.INVALID_TOKEN));
+        }
     }
 
     @Override

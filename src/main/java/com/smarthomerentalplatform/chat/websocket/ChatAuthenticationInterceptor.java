@@ -1,6 +1,6 @@
 package com.smarthomerentalplatform.chat.websocket;
 
-import com.smarthomerentalplatform.repository.converter.DatabaseJwtAuthenticationConverter;
+import com.smarthomerentalplatform.security.converter.DatabaseJwtAuthenticationConverter;
 import com.smarthomerentalplatform.security.CustomUserDetails;
 import com.smarthomerentalplatform.service.ChatService;
 import lombok.RequiredArgsConstructor;

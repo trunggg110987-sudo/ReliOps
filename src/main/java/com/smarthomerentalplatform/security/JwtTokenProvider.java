@@ -1,6 +1,7 @@
 package com.smarthomerentalplatform.security;
 
 import com.smarthomerentalplatform.configuration.properties.JwtProperties;
+import com.smarthomerentalplatform.util.AppConstant;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
@@ -26,6 +27,7 @@ public class JwtTokenProvider {
                 .subject(userId.toString())
                 .issuedAt(now)
                 .expiresAt(now.plusMillis(jwtProperties.expiration()))
+                .claim(AppConstant.TYPE, AppConstant.ACCESS)
                 .build();
 
         JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
@@ -41,11 +43,11 @@ public class JwtTokenProvider {
                 .subject(String.valueOf(userId))
                 .issuedAt(now)
                 .expiresAt(now.plusMillis(jwtProperties.refreshExpiration()))
-                .claim("type", "refresh")
+                .claim(AppConstant.TYPE, AppConstant.REFRESH)
                 .build();
 
         return jwtEncoder.encode(
-                JwtEncoderParameters.from(claims)
+                JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims)
         ).getTokenValue();
     }
 }

@@ -1,6 +1,7 @@
 package com.smarthomerentalplatform.rest.controller;
 
 import com.smarthomerentalplatform.model.request.LoginRequest;
+import com.smarthomerentalplatform.model.request.RefreshTokenRequest;
 import com.smarthomerentalplatform.model.request.RegisterRequest;
 import com.smarthomerentalplatform.model.response.LoginResponse;
 import com.smarthomerentalplatform.model.response.UserResponse;
@@ -29,6 +30,11 @@ public class AuthController implements AuthApi {
     public ResponseEntity<LoginResponse> login(LoginRequest request) {
         log.info("Login request with email : {}", request.getEmail());
         return ResponseEntity.ok(authService.login(request));
+    }
+
+    @Override
+    public ResponseEntity<LoginResponse> refreshToken(RefreshTokenRequest request) {
+        return ResponseEntity.ok(authService.refreshToken(request));
     }
 
     @Override

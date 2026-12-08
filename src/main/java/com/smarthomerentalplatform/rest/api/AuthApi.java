@@ -3,6 +3,7 @@ package com.smarthomerentalplatform.rest.api;
 import com.smarthomerentalplatform.model.request.RegisterRequest;
 import com.smarthomerentalplatform.model.response.UserResponse;
 import com.smarthomerentalplatform.model.request.LoginRequest;
+import com.smarthomerentalplatform.model.request.RefreshTokenRequest;
 import com.smarthomerentalplatform.model.response.LoginResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -23,9 +24,12 @@ public interface AuthApi {
     @PostMapping("/login")
     ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request);
 
+    @PostMapping("/refresh")
+    ResponseEntity<LoginResponse> refreshToken(@Valid @RequestBody RefreshTokenRequest request);
+
     @GetMapping("/me")
     ResponseEntity<UserResponse> getCurrentUser();
 
-    @GetMapping("/logout")
+    @PostMapping("/logout")
     ResponseEntity<Void> logout(@RequestHeader("Authorization") String authorizationHeader);
 }

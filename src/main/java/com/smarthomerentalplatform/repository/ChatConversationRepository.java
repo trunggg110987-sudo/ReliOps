@@ -1,6 +1,7 @@
 package com.smarthomerentalplatform.repository;
 
 import com.smarthomerentalplatform.repository.entity.ChatConversation;
+import org.jspecify.annotations.NullMarked;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -17,5 +18,6 @@ public interface ChatConversationRepository extends JpaRepository<ChatConversati
             Long customerId, Long ownerId, Pageable pageable);
 
     @EntityGraph(attributePaths = {"property", "owner", "customer"})
+    @NullMarked
     Optional<ChatConversation> findById(Long id);
 }

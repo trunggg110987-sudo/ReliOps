@@ -7,6 +7,7 @@ import com.smarthomerentalplatform.exception.UnauthorizedException;
 import com.smarthomerentalplatform.mapper.UserMapper;
 import com.smarthomerentalplatform.model.request.LoginRequest;
 import com.smarthomerentalplatform.model.request.RegisterRequest;
+import com.smarthomerentalplatform.model.request.RefreshTokenRequest;
 import com.smarthomerentalplatform.repository.UserRepository;
 import com.smarthomerentalplatform.repository.RevokedTokenRepository;
 import com.smarthomerentalplatform.repository.entity.User;
@@ -78,13 +79,36 @@ class AuthServiceImplTest {
         when(userRepository.findByEmail("user@example.com")).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("password123", "encoded")).thenReturn(true);
         when(jwtTokenProvider.generateAccessToken(6L)).thenReturn("jwt-token");
+        when(jwtTokenProvider.generateRefreshToken(6L)).thenReturn("refresh-token");
         when(jwtProperties.expiration()).thenReturn(900_000L);
 
         var response = service.login(new LoginRequest(" user@example.com ", "password123"));
 
         assertEquals("jwt-token", response.accessToken());
+        assertEquals("refresh-token", response.refreshToken());
         assertEquals("Bearer", response.tokenType());
         assertEquals(900L, response.expiresIn());
+    }
+
+    @Test
+    void refreshesTokenForValidRefreshTokenAndActiveUser() {
+        java.time.Instant now = java.time.Instant.now();
+        Jwt decoded = Jwt.withTokenValue("refresh-token").header("alg", "HS256").subject("6")
+                .issuedAt(now.minusSeconds(10)).expiresAt(now.plusSeconds(300))
+                .claim("type", "refresh").build();
+        when(jwtDecoder.decode("refresh-token")).thenReturn(decoded);
+        when(revokedTokenRepository.existsById(anyString())).thenReturn(false);
+        when(userRepository.findById(6L)).thenReturn(Optional.of(user(AccountStatus.ACTIVE)));
+        when(jwtTokenProvider.generateAccessToken(6L)).thenReturn("new-access-token");
+        when(jwtTokenProvider.generateRefreshToken(6L)).thenReturn("new-refresh-token");
+        when(jwtProperties.expiration()).thenReturn(900_000L);
+
+        RefreshTokenRequest request = new RefreshTokenRequest();
+        request.setRefreshToken("refresh-token");
+        var response = service.refreshToken(request);
+
+        assertEquals("new-access-token", response.accessToken());
+        assertEquals("new-refresh-token", response.refreshToken());
     }
 
     @Test
