@@ -23,11 +23,10 @@ public enum DomainCode implements ErrorCode {
     EMAIL_ALREADY_EXISTS("SHR-409", "Email đã tồn tại."),
     ACCESS_DENIED("SHR-405", "Bạn không có quyền thực hiện hành động này."),
     UNAUTHORIZED("SHR-406", "Chưa xác thực."),
-<<<<<<< HEAD
+
     USER_NOT_FOUND("SHR-503", "Không tìm thấy thông tin người dùng"),
-    INVALID_REGISTRATION_DATA("SHR-400", "Registration data is invalid");
-=======
-    USER_NOT_FOUND("SHR-503", "Không tìm thấy thông tin người dùng."),
+    INVALID_REGISTRATION_DATA("SHR-400", "Registration data is invalid"),
+
     PROPERTY_NOT_FOUND("SHR-504", "Property not found."),
     DISTRICT_NOT_FOUND("SHR-505", "District not found."),
     AMENITY_NOT_FOUND("SHR-506", "Amenity not found or inactive."),
@@ -38,7 +37,6 @@ public enum DomainCode implements ErrorCode {
     CONTRACT_NOT_FOUND("SHR-511", "Contract not found."),
     CHAT_CONVERSATION_NOT_FOUND("SHR-512", "Chat conversation not found.");
 
->>>>>>> 2b63c014c64047d37f426ffef28ccfe54bfcb2fa
     private final String code;
     private final String message;
 
