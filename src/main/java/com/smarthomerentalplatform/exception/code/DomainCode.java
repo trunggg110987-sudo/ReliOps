@@ -36,7 +36,8 @@ public enum DomainCode implements ErrorCode {
     INVOICE_NOT_FOUND("SHR-509", "Invoice not found."),
     PAYMENT_NOT_FOUND("SHR-510", "Payment not found."),
     CONTRACT_NOT_FOUND("SHR-511", "Contract not found."),
-    CHAT_CONVERSATION_NOT_FOUND("SHR-512", "Chat conversation not found.");
+    CHAT_CONVERSATION_NOT_FOUND("SHR-512", "Chat conversation not found."),
+    INVALID_INVOICE_STATUS("SHR-513", "trạng thái hóa đơn không hợp lệ");
 
     private final String code;
     private final String message;
