@@ -7,6 +7,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 
 import java.util.Map;
 
@@ -17,6 +18,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(BadRequestException.class)
     public ResponseEntity<ErrorInfo> handleBadRequest(BadRequestException exception) {
         return ResponseEntity.badRequest().body(exception.getErrorInfo());
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<ErrorInfo> handleValidationException(MethodArgumentNotValidException exception) {
+        return ResponseEntity.badRequest().body(new ErrorInfo(DomainCode.INVALID_REQUEST));
     }
 
     @ExceptionHandler(NotFoundException.class)

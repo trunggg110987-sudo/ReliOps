@@ -71,6 +71,12 @@ public class Contract {
     @Column(nullable = false, length = 20)
     private ContractStatus status;
 
+    @Column(name = "checked_in_at")
+    private Instant checkedInAt;
+
+    @Column(name = "checked_out_at")
+    private Instant checkedOutAt;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 

@@ -36,6 +36,9 @@ public class User {
     @Column(name = "password", nullable = false, length = 255)
     private String password;
 
+    @Column(name = "rejection_reason", length = 500)
+    private String rejectionReason;
+
     @Column(name = "full_name", nullable = false, length = 120)
     private String fullName;
 

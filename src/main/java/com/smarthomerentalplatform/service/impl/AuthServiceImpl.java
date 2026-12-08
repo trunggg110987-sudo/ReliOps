@@ -6,23 +6,30 @@ import com.smarthomerentalplatform.exception.ErrorInfo;
 import com.smarthomerentalplatform.exception.ForbiddenException;
 import com.smarthomerentalplatform.exception.UnauthorizedException;
 import com.smarthomerentalplatform.exception.code.DomainCode;
+import com.smarthomerentalplatform.mapper.UserMapper;
 import com.smarthomerentalplatform.configuration.properties.JwtProperties;
 import com.smarthomerentalplatform.model.request.LoginRequest;
 import com.smarthomerentalplatform.model.request.RegisterRequest;
 import com.smarthomerentalplatform.model.response.LoginResponse;
 import com.smarthomerentalplatform.model.response.UserResponse;
 import com.smarthomerentalplatform.repository.UserRepository;
+import com.smarthomerentalplatform.repository.RevokedTokenRepository;
 import com.smarthomerentalplatform.repository.entity.User;
+import com.smarthomerentalplatform.repository.entity.RevokedToken;
 import com.smarthomerentalplatform.repository.status.AccountStatus;
 import com.smarthomerentalplatform.repository.status.UserRole;
 import com.smarthomerentalplatform.security.JwtTokenProvider;
 import com.smarthomerentalplatform.security.CurrentUserService;
 import com.smarthomerentalplatform.service.AuthService;
 import com.smarthomerentalplatform.util.AppConstant;
+import com.smarthomerentalplatform.util.TokenHashUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 
 @Service
 @RequiredArgsConstructor
@@ -34,6 +41,9 @@ public class AuthServiceImpl implements AuthService {
     private final JwtTokenProvider jwtTokenProvider;
     private final JwtProperties jwtProperties;
     private final CurrentUserService currentUserService;
+    private final UserMapper userMapper;
+    private final RevokedTokenRepository revokedTokenRepository;
+    private final JwtDecoder jwtDecoder;
 
     @Override
     public UserResponse register(RegisterRequest request) {
@@ -45,23 +55,13 @@ public class AuthServiceImpl implements AuthService {
 
         String encodedPassword = passwordEncoder.encode(request.getPassword());
 
-        User user = createUser(request, encodedPassword);
+        User user = userMapper.toUser(request, encodedPassword);
+        user.setStatus(AccountStatus.PENDING_APPROVAL);
         User savedUser = userRepository.save(user);
 
         log.info("Register user successfully, userId={}", savedUser.getId());
 
-        return toUserResponse(savedUser);
-    }
-
-    private UserResponse toUserResponse(User user) {
-        return UserResponse.builder()
-                .id(user.getId())
-                .email(user.getEmail())
-                .fullName(user.getFullName())
-                .phone(user.getPhone())
-                .role(user.getRole())
-                .status(user.getStatus())
-                .build();
+        return userMapper.toUserResponse(savedUser);
     }
 
     private void validateRegistrationRequest(RegisterRequest request) {
@@ -88,24 +88,6 @@ public class AuthServiceImpl implements AuthService {
         }
     }
 
-    private User createUser(RegisterRequest request, String encodedPassword) {
-        User user = new User();
-
-        user.setEmail(request.getEmail().trim());
-        user.setFullName(request.getFullName().trim());
-        user.setPhone(request.getPhone().trim());
-        user.setRole(request.getRole());
-        user.setPassword(encodedPassword);
-
-        if (request.getRole() == UserRole.ADMIN) {
-            user.setStatus(AccountStatus.ACTIVE);
-        } else {
-            user.setStatus(AccountStatus.PENDING_APPROVAL);
-        }
-
-        return user;
-    }
-
     @Override
     public LoginResponse login(LoginRequest request) {
         validateLoginRequest(request);
@@ -126,8 +108,11 @@ public class AuthServiceImpl implements AuthService {
     }
 
     private User findUserByEmail(String email) {
-        return userRepository.findByEmail(email.trim())
-                .orElseThrow(() -> new UnauthorizedException(new ErrorInfo(DomainCode.INVALID_CREDENTIALS)));
+        java.util.Optional<User> userOptional = userRepository.findByEmail(email.trim());
+        if (userOptional.isEmpty()) {
+            throw new UnauthorizedException(new ErrorInfo(DomainCode.INVALID_CREDENTIALS));
+        }
+        return userOptional.get();
     }
 
     private void validatePassword(String rawPassword, String encodedPassword) {
@@ -152,8 +137,29 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public UserResponse getCurrentUser() {
         Long userId = currentUserService.getCurrentUserId();
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new UnauthorizedException(new ErrorInfo(DomainCode.USER_NOT_FOUND)));
-        return toUserResponse(user);
+        java.util.Optional<User> userOptional = userRepository.findById(userId);
+        if (userOptional.isEmpty()) {
+            throw new UnauthorizedException(new ErrorInfo(DomainCode.USER_NOT_FOUND));
+        }
+        User user = userOptional.get();
+        return userMapper.toUserResponse(user);
+    }
+
+    @Override
+    @Transactional
+    public void logout(String authorizationHeader) {
+        if (authorizationHeader == null || !authorizationHeader.startsWith("Bearer ")) {
+            throw new UnauthorizedException(new ErrorInfo(DomainCode.UNAUTHORIZED));
+        }
+        String token = authorizationHeader.substring(7).trim();
+        var decoded = jwtDecoder.decode(token);
+        var expiration = decoded.getExpiresAt();
+        if (expiration == null || !expiration.isAfter(java.time.Instant.now())) {
+            throw new UnauthorizedException(new ErrorInfo(DomainCode.INVALID_TOKEN));
+        }
+        RevokedToken revokedToken = new RevokedToken();
+        revokedToken.setTokenHash(TokenHashUtil.sha256(token));
+        revokedToken.setExpiresAt(expiration);
+        revokedTokenRepository.save(revokedToken);
     }
 }

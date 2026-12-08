@@ -11,4 +11,6 @@ public interface AuthService {
     LoginResponse login(LoginRequest request);
 
     UserResponse getCurrentUser();
+
+    void logout(String authorizationHeader);
 }

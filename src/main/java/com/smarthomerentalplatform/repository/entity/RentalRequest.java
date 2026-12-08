@@ -44,6 +44,9 @@ public class RentalRequest {
     @Column(name = "desired_start_date", nullable = false)
     private LocalDate desiredStartDate;
 
+    @Column(name = "desired_end_date")
+    private LocalDate desiredEndDate;
+
     @Column(columnDefinition = "TEXT")
     private String message;
 

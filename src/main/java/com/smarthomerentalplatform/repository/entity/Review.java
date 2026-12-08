@@ -48,6 +48,9 @@ public class Review {
     @Column(columnDefinition = "TEXT")
     private String comment;
 
+    @Column(nullable = false)
+    private boolean hidden;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
