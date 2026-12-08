@@ -8,6 +8,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 
 import java.util.Map;
 
@@ -59,5 +60,16 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ForbiddenException.class)
     public ResponseEntity<ErrorInfo> handleForbiddenException(ForbiddenException exception) {
         return  ResponseEntity.status(HttpStatus.FORBIDDEN).body(exception.getErrorInfo());
+    }
+
+    @ExceptionHandler(OptimisticLockException.class)
+    public ResponseEntity<ErrorInfo> optimisticLockException(OptimisticLockException exception){
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(exception.getErrorInfo());
+    }
+
+    @ExceptionHandler({ObjectOptimisticLockingFailureException.class,
+            jakarta.persistence.OptimisticLockException.class})
+    public ResponseEntity<ErrorInfo> persistenceOptimisticLockException(Exception exception) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(new ErrorInfo(DomainCode.CONCURRENT_UPDATE));
     }
 }

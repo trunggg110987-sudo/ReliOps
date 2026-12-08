@@ -9,26 +9,22 @@ import com.smarthomerentalplatform.exception.code.DomainCode;
 import com.smarthomerentalplatform.mapper.UserMapper;
 import com.smarthomerentalplatform.configuration.properties.JwtProperties;
 import com.smarthomerentalplatform.model.request.LoginRequest;
+import com.smarthomerentalplatform.model.request.LogoutRequest;
 import com.smarthomerentalplatform.model.request.RegisterRequest;
 import com.smarthomerentalplatform.model.request.RefreshTokenRequest;
 import com.smarthomerentalplatform.model.response.LoginResponse;
 import com.smarthomerentalplatform.model.response.UserResponse;
 import com.smarthomerentalplatform.repository.UserRepository;
-import com.smarthomerentalplatform.repository.RevokedTokenRepository;
 import com.smarthomerentalplatform.repository.entity.User;
-import com.smarthomerentalplatform.repository.entity.RevokedToken;
 import com.smarthomerentalplatform.repository.status.AccountStatus;
 import com.smarthomerentalplatform.repository.status.UserRole;
-import com.smarthomerentalplatform.security.JwtTokenProvider;
+import com.smarthomerentalplatform.security.JwtTokenService;
 import com.smarthomerentalplatform.security.CurrentUserService;
 import com.smarthomerentalplatform.service.AuthService;
 import com.smarthomerentalplatform.util.AppConstant;
-import com.smarthomerentalplatform.util.TokenHashUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.oauth2.jwt.JwtDecoder;
-import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,12 +36,10 @@ public class AuthServiceImpl implements AuthService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
-    private final JwtTokenProvider jwtTokenProvider;
+    private final JwtTokenService jwtTokenService;
     private final JwtProperties jwtProperties;
     private final CurrentUserService currentUserService;
     private final UserMapper userMapper;
-    private final RevokedTokenRepository revokedTokenRepository;
-    private final JwtDecoder jwtDecoder;
 
     @Override
     @Transactional
@@ -132,8 +126,8 @@ public class AuthServiceImpl implements AuthService {
 
     private LoginResponse createLoginResponse(User user) {
         return new LoginResponse(
-                jwtTokenProvider.generateAccessToken(user.getId()),
-                jwtTokenProvider.generateRefreshToken(user.getId()),
+                jwtTokenService.generateAccessToken(user.getId()),
+                jwtTokenService.generateRefreshToken(user.getId()),
                 AppConstant.BEARER_TOKEN_TYPE,
                 jwtProperties.expiration() / 1000,
                 jwtProperties.refreshExpiration() / 1000);
@@ -146,7 +140,7 @@ public class AuthServiceImpl implements AuthService {
             throw new UnauthorizedException(new ErrorInfo(DomainCode.INVALID_TOKEN));
         }
 
-        final var decodedToken = decodeRefreshToken(request.getRefreshToken());
+        final var decodedToken = jwtTokenService.validateRefreshToken(request.getRefreshToken());
         final Long userId;
         try {
             userId = Long.valueOf(decodedToken.getSubject());
@@ -157,25 +151,7 @@ public class AuthServiceImpl implements AuthService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new UnauthorizedException(new ErrorInfo(DomainCode.USER_NOT_FOUND)));
         validateAccountStatus(user);
-        revokeToken(request.getRefreshToken(), decodedToken.getExpiresAt());
         return createLoginResponse(user);
-    }
-
-    private org.springframework.security.oauth2.jwt.Jwt decodeRefreshToken(String refreshToken) {
-        try {
-            var decodedToken = jwtDecoder.decode(refreshToken);
-            if (revokedTokenRepository.existsById(TokenHashUtil.sha256(refreshToken))) {
-                throw new UnauthorizedException(new ErrorInfo(DomainCode.INVALID_TOKEN));
-            }
-            if (decodedToken.getExpiresAt() == null
-                    || !decodedToken.getExpiresAt().isAfter(java.time.Instant.now())
-                    || !AppConstant.REFRESH.equals(decodedToken.getClaimAsString(AppConstant.TYPE))) {
-                throw new UnauthorizedException(new ErrorInfo(DomainCode.INVALID_TOKEN));
-            }
-            return decodedToken;
-        } catch (JwtException exception) {
-            throw new UnauthorizedException(new ErrorInfo(DomainCode.INVALID_TOKEN));
-        }
     }
 
     @Override
@@ -190,32 +166,19 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    @Transactional
     public void logout(String authorizationHeader) {
+        logout(authorizationHeader, null);
+    }
+
+    @Override
+    @Transactional
+    public void logout(String authorizationHeader, LogoutRequest request) {
         if (authorizationHeader == null || !authorizationHeader.startsWith("Bearer ")) {
             throw new UnauthorizedException(new ErrorInfo(DomainCode.UNAUTHORIZED));
         }
         String token = authorizationHeader.substring(7).trim();
-        final org.springframework.security.oauth2.jwt.Jwt decoded;
-        try {
-            decoded = jwtDecoder.decode(token);
-        } catch (JwtException exception) {
-            throw new UnauthorizedException(new ErrorInfo(DomainCode.INVALID_TOKEN));
-        }
-        if (!AppConstant.ACCESS.equals(decoded.getClaimAsString(AppConstant.TYPE))) {
-            throw new UnauthorizedException(new ErrorInfo(DomainCode.INVALID_TOKEN));
-        }
-        var expiration = decoded.getExpiresAt();
-        if (expiration == null || !expiration.isAfter(java.time.Instant.now())) {
-            throw new UnauthorizedException(new ErrorInfo(DomainCode.INVALID_TOKEN));
-        }
-        revokeToken(token, expiration);
-    }
-
-    private void revokeToken(String token, java.time.Instant expiration) {
-        RevokedToken revokedToken = new RevokedToken();
-        revokedToken.setTokenHash(TokenHashUtil.sha256(token));
-        revokedToken.setExpiresAt(expiration);
-        revokedTokenRepository.save(revokedToken);
+        var decodedAccessToken = jwtTokenService.validateAccessToken(token);
+        jwtTokenService.revokeToken(token, decodedAccessToken.getExpiresAt());
+        jwtTokenService.revokeRefreshTokenIfActive(request == null ? null : request.getRefreshToken());
     }
 }

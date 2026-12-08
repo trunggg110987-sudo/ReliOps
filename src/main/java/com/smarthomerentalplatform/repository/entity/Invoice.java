@@ -13,6 +13,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
+import jakarta.persistence.Version;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -84,4 +85,8 @@ public class Invoice {
 
     @Column(name = "due_date", nullable = false)
     private LocalDate dueDate;
+
+    @Version
+    @Column(nullable = false)
+    private Long version;
 }

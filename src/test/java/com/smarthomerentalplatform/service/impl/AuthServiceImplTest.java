@@ -6,15 +6,15 @@ import com.smarthomerentalplatform.exception.ForbiddenException;
 import com.smarthomerentalplatform.exception.UnauthorizedException;
 import com.smarthomerentalplatform.mapper.UserMapper;
 import com.smarthomerentalplatform.model.request.LoginRequest;
+import com.smarthomerentalplatform.model.request.LogoutRequest;
 import com.smarthomerentalplatform.model.request.RegisterRequest;
 import com.smarthomerentalplatform.model.request.RefreshTokenRequest;
 import com.smarthomerentalplatform.repository.UserRepository;
-import com.smarthomerentalplatform.repository.RevokedTokenRepository;
 import com.smarthomerentalplatform.repository.entity.User;
 import com.smarthomerentalplatform.repository.status.AccountStatus;
 import com.smarthomerentalplatform.repository.status.UserRole;
 import com.smarthomerentalplatform.security.CurrentUserService;
-import com.smarthomerentalplatform.security.JwtTokenProvider;
+import com.smarthomerentalplatform.security.JwtTokenService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -23,7 +23,6 @@ import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.security.oauth2.jwt.JwtDecoder;
 
 import java.util.Optional;
 
@@ -35,11 +34,9 @@ import static org.mockito.Mockito.*;
 class AuthServiceImplTest {
     @Mock private UserRepository userRepository;
     @Mock private PasswordEncoder passwordEncoder;
-    @Mock private JwtTokenProvider jwtTokenProvider;
+    @Mock private JwtTokenService jwtTokenService;
     @Mock private CurrentUserService currentUserService;
     @Mock private JwtProperties jwtProperties;
-    @Mock private RevokedTokenRepository revokedTokenRepository;
-    @Mock private JwtDecoder jwtDecoder;
     @Spy private UserMapper userMapper = new UserMapper();
     @InjectMocks private AuthServiceImpl service;
 
@@ -78,8 +75,8 @@ class AuthServiceImplTest {
         User user = user(AccountStatus.ACTIVE);
         when(userRepository.findByEmail("user@example.com")).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("password123", "encoded")).thenReturn(true);
-        when(jwtTokenProvider.generateAccessToken(6L)).thenReturn("jwt-token");
-        when(jwtTokenProvider.generateRefreshToken(6L)).thenReturn("refresh-token");
+        when(jwtTokenService.generateAccessToken(6L)).thenReturn("jwt-token");
+        when(jwtTokenService.generateRefreshToken(6L)).thenReturn("refresh-token");
         when(jwtProperties.expiration()).thenReturn(900_000L);
 
         var response = service.login(new LoginRequest(" user@example.com ", "password123"));
@@ -96,11 +93,10 @@ class AuthServiceImplTest {
         Jwt decoded = Jwt.withTokenValue("refresh-token").header("alg", "HS256").subject("6")
                 .issuedAt(now.minusSeconds(10)).expiresAt(now.plusSeconds(300))
                 .claim("type", "refresh").build();
-        when(jwtDecoder.decode("refresh-token")).thenReturn(decoded);
-        when(revokedTokenRepository.existsById(anyString())).thenReturn(false);
+        when(jwtTokenService.validateRefreshToken("refresh-token")).thenReturn(decoded);
         when(userRepository.findById(6L)).thenReturn(Optional.of(user(AccountStatus.ACTIVE)));
-        when(jwtTokenProvider.generateAccessToken(6L)).thenReturn("new-access-token");
-        when(jwtTokenProvider.generateRefreshToken(6L)).thenReturn("new-refresh-token");
+        when(jwtTokenService.generateAccessToken(6L)).thenReturn("new-access-token");
+        when(jwtTokenService.generateRefreshToken(6L)).thenReturn("new-refresh-token");
         when(jwtProperties.expiration()).thenReturn(900_000L);
 
         RefreshTokenRequest request = new RefreshTokenRequest();
@@ -145,13 +141,28 @@ class AuthServiceImplTest {
         Jwt decoded = Jwt.withTokenValue("signed-token").header("alg", "HS256").subject("6")
                 .issuedAt(now.minusSeconds(10)).expiresAt(now.plusSeconds(300))
                 .claim("type", "access").build();
-        when(jwtDecoder.decode("signed-token")).thenReturn(decoded);
+        when(jwtTokenService.validateAccessToken("signed-token")).thenReturn(decoded);
 
         service.logout("Bearer signed-token");
 
-        verify(revokedTokenRepository).save(argThat(token -> token.getTokenHash().length() == 64
-                && token.getExpiresAt().equals(decoded.getExpiresAt())));
+        verify(jwtTokenService).revokeToken("signed-token", decoded.getExpiresAt());
         assertThrows(UnauthorizedException.class, () -> service.logout(null));
+    }
+
+    @Test
+    void logoutRevokesRefreshTokenWhenProvided() {
+        java.time.Instant now = java.time.Instant.now();
+        Jwt decoded = Jwt.withTokenValue("signed-token").header("alg", "HS256").subject("6")
+                .issuedAt(now.minusSeconds(10)).expiresAt(now.plusSeconds(300))
+                .claim("type", "access").build();
+        LogoutRequest request = new LogoutRequest();
+        request.setRefreshToken("refresh-token");
+        when(jwtTokenService.validateAccessToken("signed-token")).thenReturn(decoded);
+
+        service.logout("Bearer signed-token", request);
+
+        verify(jwtTokenService).revokeToken("signed-token", decoded.getExpiresAt());
+        verify(jwtTokenService).revokeRefreshTokenIfActive("refresh-token");
     }
 
     private User user(AccountStatus status) {

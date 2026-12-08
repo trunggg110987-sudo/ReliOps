@@ -1,0 +1,8 @@
+ALTER TABLE properties
+    ADD COLUMN version BIGINT NOT NULL DEFAULT 0;
+
+ALTER TABLE rental_requests
+    ADD COLUMN version BIGINT NOT NULL DEFAULT 0;
+
+ALTER TABLE payments
+    ADD COLUMN version BIGINT NOT NULL DEFAULT 0;

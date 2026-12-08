@@ -1,6 +1,7 @@
 package com.smarthomerentalplatform.rest.controller;
 
 import com.smarthomerentalplatform.model.request.LoginRequest;
+import com.smarthomerentalplatform.model.request.LogoutRequest;
 import com.smarthomerentalplatform.model.request.RefreshTokenRequest;
 import com.smarthomerentalplatform.model.request.RegisterRequest;
 import com.smarthomerentalplatform.model.response.LoginResponse;
@@ -43,8 +44,8 @@ public class AuthController implements AuthApi {
     }
 
     @Override
-    public ResponseEntity<Void> logout(String authorizationHeader) {
-        authService.logout(authorizationHeader);
+    public ResponseEntity<Void> logout(String authorizationHeader, LogoutRequest request) {
+        authService.logout(authorizationHeader, request);
         return ResponseEntity.noContent().build();
     }
 }
